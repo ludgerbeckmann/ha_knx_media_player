@@ -150,13 +150,17 @@
               "scene_1_media": "Medium (Music Assistant)",
               "scene_1_media_type": "Typ des Mediums",
               "scene_1_volume": "Lautstärke",
-              "scene_1_address": "1-Bit-Adresse"
+              "scene_1_ungroup": "Beim Start aus der Gruppe lösen",
+              "scene_1_address": "1-Bit-Adresse",
+              "scene_1_toggle": "Mit der 1-Bit-Adresse umschalten"
             },
             "data_description": {
               "scene_1_station": "Feste Senderliste und Radio Browser. Läuft, wenn weder Quelle noch Medium gesetzt sind oder diese nicht starten (Ersatz).",
               "scene_1_source": "Aus den Quellen des Players wählen oder den Namen eintippen. Hat Vorrang vor Medium und Sender; startet sie nicht, spielt Medium oder Sender als Ersatz.",
               "scene_1_media": "Name oder URI einer Playlist, eines Albums, Senders usw. (z. B. library://playlist/1). Wird genutzt, wenn keine Quelle gesetzt ist oder sie nicht startet; hat Vorrang vor dem Sender.",
-              "scene_1_media_type": "Leer = automatisch."
+              "scene_1_media_type": "Leer = automatisch.",
+              "scene_1_ungroup": "Der Lautsprecher spielt allein, die übrige Gruppe spielt weiter. Gilt zusätzlich zum Haken der Wiedergabeoption.",
+              "scene_1_toggle": "Nur mit eigener 1-Bit-Adresse: 1 startet die Szene, läuft sie schon, pausiert 1 stattdessen (ein Taster für Ein und Aus). 0 pausiert immer."
             }
           },
           "scene_2": {
@@ -168,13 +172,17 @@
               "scene_2_media": "Medium (Music Assistant)",
               "scene_2_media_type": "Typ des Mediums",
               "scene_2_volume": "Lautstärke",
-              "scene_2_address": "1-Bit-Adresse"
+              "scene_2_ungroup": "Beim Start aus der Gruppe lösen",
+              "scene_2_address": "1-Bit-Adresse",
+              "scene_2_toggle": "Mit der 1-Bit-Adresse umschalten"
             },
             "data_description": {
               "scene_2_station": "Feste Senderliste und Radio Browser. Läuft, wenn weder Quelle noch Medium gesetzt sind oder diese nicht starten (Ersatz).",
               "scene_2_source": "Aus den Quellen des Players wählen oder den Namen eintippen. Hat Vorrang vor Medium und Sender; startet sie nicht, spielt Medium oder Sender als Ersatz.",
               "scene_2_media": "Name oder URI einer Playlist, eines Albums, Senders usw. (z. B. library://playlist/1). Wird genutzt, wenn keine Quelle gesetzt ist oder sie nicht startet; hat Vorrang vor dem Sender.",
-              "scene_2_media_type": "Leer = automatisch."
+              "scene_2_media_type": "Leer = automatisch.",
+              "scene_2_ungroup": "Der Lautsprecher spielt allein, die übrige Gruppe spielt weiter. Gilt zusätzlich zum Haken der Wiedergabeoption.",
+              "scene_2_toggle": "Nur mit eigener 1-Bit-Adresse: 1 startet die Szene, läuft sie schon, pausiert 1 stattdessen (ein Taster für Ein und Aus). 0 pausiert immer."
             }
           },
           "scene_3": {
@@ -186,13 +194,17 @@
               "scene_3_media": "Medium (Music Assistant)",
               "scene_3_media_type": "Typ des Mediums",
               "scene_3_volume": "Lautstärke",
-              "scene_3_address": "1-Bit-Adresse"
+              "scene_3_ungroup": "Beim Start aus der Gruppe lösen",
+              "scene_3_address": "1-Bit-Adresse",
+              "scene_3_toggle": "Mit der 1-Bit-Adresse umschalten"
             },
             "data_description": {
               "scene_3_station": "Feste Senderliste und Radio Browser. Läuft, wenn weder Quelle noch Medium gesetzt sind oder diese nicht starten (Ersatz).",
               "scene_3_source": "Aus den Quellen des Players wählen oder den Namen eintippen. Hat Vorrang vor Medium und Sender; startet sie nicht, spielt Medium oder Sender als Ersatz.",
               "scene_3_media": "Name oder URI einer Playlist, eines Albums, Senders usw. (z. B. library://playlist/1). Wird genutzt, wenn keine Quelle gesetzt ist oder sie nicht startet; hat Vorrang vor dem Sender.",
-              "scene_3_media_type": "Leer = automatisch."
+              "scene_3_media_type": "Leer = automatisch.",
+              "scene_3_ungroup": "Der Lautsprecher spielt allein, die übrige Gruppe spielt weiter. Gilt zusätzlich zum Haken der Wiedergabeoption.",
+              "scene_3_toggle": "Nur mit eigener 1-Bit-Adresse: 1 startet die Szene, läuft sie schon, pausiert 1 stattdessen (ein Taster für Ein und Aus). 0 pausiert immer."
             }
           },
           "scene_4": {
@@ -204,13 +216,17 @@
               "scene_4_media": "Medium (Music Assistant)",
               "scene_4_media_type": "Typ des Mediums",
               "scene_4_volume": "Lautstärke",
-              "scene_4_address": "1-Bit-Adresse"
+              "scene_4_ungroup": "Beim Start aus der Gruppe lösen",
+              "scene_4_address": "1-Bit-Adresse",
+              "scene_4_toggle": "Mit der 1-Bit-Adresse umschalten"
             },
             "data_description": {
               "scene_4_station": "Feste Senderliste und Radio Browser. Läuft, wenn weder Quelle noch Medium gesetzt sind oder diese nicht starten (Ersatz).",
               "scene_4_source": "Aus den Quellen des Players wählen oder den Namen eintippen. Hat Vorrang vor Medium und Sender; startet sie nicht, spielt Medium oder Sender als Ersatz.",
               "scene_4_media": "Name oder URI einer Playlist, eines Albums, Senders usw. (z. B. library://playlist/1). Wird genutzt, wenn keine Quelle gesetzt ist oder sie nicht startet; hat Vorrang vor dem Sender.",
-              "scene_4_media_type": "Leer = automatisch."
+              "scene_4_media_type": "Leer = automatisch.",
+              "scene_4_ungroup": "Der Lautsprecher spielt allein, die übrige Gruppe spielt weiter. Gilt zusätzlich zum Haken der Wiedergabeoption.",
+              "scene_4_toggle": "Nur mit eigener 1-Bit-Adresse: 1 startet die Szene, läuft sie schon, pausiert 1 stattdessen (ein Taster für Ein und Aus). 0 pausiert immer."
             }
           },
           "scene_5": {
@@ -222,13 +238,17 @@
               "scene_5_media": "Medium (Music Assistant)",
               "scene_5_media_type": "Typ des Mediums",
               "scene_5_volume": "Lautstärke",
-              "scene_5_address": "1-Bit-Adresse"
+              "scene_5_ungroup": "Beim Start aus der Gruppe lösen",
+              "scene_5_address": "1-Bit-Adresse",
+              "scene_5_toggle": "Mit der 1-Bit-Adresse umschalten"
             },
             "data_description": {
               "scene_5_station": "Feste Senderliste und Radio Browser. Läuft, wenn weder Quelle noch Medium gesetzt sind oder diese nicht starten (Ersatz).",
               "scene_5_source": "Aus den Quellen des Players wählen oder den Namen eintippen. Hat Vorrang vor Medium und Sender; startet sie nicht, spielt Medium oder Sender als Ersatz.",
               "scene_5_media": "Name oder URI einer Playlist, eines Albums, Senders usw. (z. B. library://playlist/1). Wird genutzt, wenn keine Quelle gesetzt ist oder sie nicht startet; hat Vorrang vor dem Sender.",
-              "scene_5_media_type": "Leer = automatisch."
+              "scene_5_media_type": "Leer = automatisch.",
+              "scene_5_ungroup": "Der Lautsprecher spielt allein, die übrige Gruppe spielt weiter. Gilt zusätzlich zum Haken der Wiedergabeoption.",
+              "scene_5_toggle": "Nur mit eigener 1-Bit-Adresse: 1 startet die Szene, läuft sie schon, pausiert 1 stattdessen (ein Taster für Ein und Aus). 0 pausiert immer."
             }
           }
         }

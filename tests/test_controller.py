@@ -279,6 +279,45 @@ async def test_scene_ungroup(hass: HomeAssistant) -> None:
     assert len(m["unjoin"]) == 1
 
 
+async def test_scene_own_ungroup(hass: HomeAssistant) -> None:
+    # nur Szene 2 löst aus der Gruppe, Szene 3 nicht
+    _, m = await _setup(
+        hass, scene_2_ungroup=True, scene_2_source="Jazz", scene_2_address="3/0/2",
+        scene_3_source="Radio", scene_3_address="3/0/3", attrs={"group_members": GROUP},
+    )
+    await _telegram(hass, "3/0/3", 1)
+    assert not m["unjoin"]
+    await _telegram(hass, "3/0/2", 1)
+    assert len(m["unjoin"]) == 1
+
+
+async def test_scene_toggle(hass: HomeAssistant) -> None:
+    _, m = await _setup(
+        hass, state="paused", scene_1_source="Jazz", scene_1_volume=25, scene_1_address="3/0/1",
+        scene_1_toggle=True, scene_2_source="Radio", scene_2_address="3/0/2", scene_2_toggle=True,
+    )
+    await _telegram(hass, "3/0/1", 1)  # Szene 1 startet
+    assert m["select_source"][-1].data["source"] == "Jazz" and len(m["volume_set"]) == 1
+    hass.states.async_set(PLAYER, "playing", {"volume_level": 0.25, "media_duration": 200})
+    await _telegram(hass, "3/0/2", 1)  # läuft Szene 1: Szene 2 wechselt den Inhalt
+    assert m["select_source"][-1].data["source"] == "Radio" and not m["media_pause"]
+    await _telegram(hass, "3/0/2", 1)  # läuft Szene 2: erneut 1 pausiert
+    assert len(m["media_pause"]) == 1 and len(m["select_source"]) == 2
+    hass.states.async_set(PLAYER, "paused", {"volume_level": 0.25, "media_duration": 200})
+    await _telegram(hass, "3/0/2", 1)  # pausiert: startet wieder
+    assert len(m["select_source"]) == 3
+    await _telegram(hass, "3/0/2", 0)  # 0 pausiert immer
+    assert len(m["media_pause"]) == 2
+
+
+async def test_scene_without_toggle_always_restarts(hass: HomeAssistant) -> None:
+    _, m = await _setup(hass, scene_1_source="Jazz", scene_1_address="3/0/1")
+    hass.states.async_set(PLAYER, "playing", {"volume_level": 0.3, "media_duration": 200})
+    await _telegram(hass, "3/0/1", 1)
+    await _telegram(hass, "3/0/1", 1)
+    assert len(m["select_source"]) == 2 and not m["media_pause"]
+
+
 async def test_scenes(hass: HomeAssistant) -> None:
     _, m = await _setup(
         hass, addr_scene="3/0/1", scene_2_source="Jazz", scene_2_volume=25,
@@ -561,7 +600,7 @@ async def test_playing_options_field_order(hass: HomeAssistant) -> None:
     ]
     assert fields["scene_1"] == [
         "scene_1_source", "scene_1_media", "scene_1_media_type", "scene_1_station",
-        "scene_1_volume", "scene_1_address",
+        "scene_1_volume", "scene_1_ungroup", "scene_1_address", "scene_1_toggle",
     ]
 
 

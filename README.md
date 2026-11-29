@@ -111,6 +111,12 @@ Schlägt das Lösen fehl, steht eine Warnung im Protokoll und der Start läuft t
 die Szenennummer auf der Szenenadresse oder über eine eigene 1-Bit-Adresse (1 = starten, 0 = Pause). Eine Szene
 mit Quelle, Medium oder Lautstärke braucht die Szenenadresse oder eine eigene 1-Bit-Adresse.
 
+Jede Szene kann dasselbe wie die Wiedergabeoption (Lautstärke, Quelle, Medium mit Typ, Sender) und zusätzlich:
+- **Beim Start aus der Gruppe lösen** (je Szene, zusätzlich zum Haken der Wiedergabeoption).
+- **Mit der 1-Bit-Adresse umschalten:** Mit eigener 1-Bit-Adresse startet 1 die Szene; läuft genau diese Szene schon, pausiert 1 stattdessen
+  (ein Taster für Ein und Aus). Läuft eine andere Wiedergabe, wechselt 1 zur Szene. 0 pausiert immer.
+  So kann der kurze Tastendruck die Wiedergabeoption nutzen und der lange eine Szene mit anderem Sender.
+
 - **Sender** (`media_player.play_media`): bei jedem Player, siehe [Sender](#sender).
 - **Quelle** (`media_player.select_source`): z. B. ein Sonos-Favorit.
 - **Medium** (`media_player.play_media`): Name oder URI einer Playlist, eines Albums, Interpreten, Titels oder
