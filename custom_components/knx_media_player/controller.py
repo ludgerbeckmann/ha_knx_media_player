@@ -32,6 +32,7 @@ from .const import (
     ACT_PLAY,
     ACT_PLAY_PAUSE,
     ACT_PLAY_CONTENT,
+    ACT_SCENE_TOGGLE,
     ACT_UNGROUP,
     ACT_PREVIOUS,
     ACT_STOP,
@@ -92,7 +93,9 @@ from .const import (
     K_MEDIA_TYPE,
     K_SCENE,
     K_SOURCE,
+    K_SCENE_NO,
     K_SOURCE_NAME,
+    K_STEPS,
     K_STATION,
     K_VOLUME,
     K_WHEN,
@@ -214,26 +217,38 @@ def build_commands(get: Any) -> list[dict[str, Any]]:
                 base[K_SCENE] = number
             else:
                 base[K_WHEN] = WHEN_ON
+            steps: list[dict[str, Any]] = []
             # Gruppe zuerst verlassen, damit Lautstärke und Inhalt nur diesen Player betreffen
-            if get(CONF_START_UNGROUP) and (volume is not None or source or media or station):
-                commands.append(
+            # (je Szene oder allgemein über den Haken der Wiedergabeoption)
+            if (get(scene_key(number, "ungroup")) or get(CONF_START_UNGROUP)) and (
+                volume is not None or source or media or station
+            ):
+                steps.append(
                     {**base, K_ID: f"scene_{number}:{dpt}:ungroup", K_ACTION: ACT_UNGROUP}
                 )
             # Lautstärke zuerst, damit die Quelle nicht kurz mit der alten Lautstärke startet
             if volume is not None:
-                commands.append(
+                steps.append(
                     {**base, K_ID: f"scene_{number}:{dpt}:vol", K_ACTION: ACT_VOLUME_SET,
                      K_VOLUME: float(volume)}
                 )
             # Ein Befehl mit allem, was gesetzt ist. Vorrang und Ersatz: Quelle (Sonos-Favorit), dann Medium
             # (Music-Assistant-Bibliothek), dann Sender; siehe `_async_play_content`.
             if source or media or station:
-                commands.append(
+                steps.append(
                     {**base, K_ID: f"scene_{number}:{dpt}:content", K_ACTION: ACT_PLAY_CONTENT,
-                     K_SOURCE_NAME: source, K_MEDIA: media,
+                     K_SCENE_NO: number, K_SOURCE_NAME: source, K_MEDIA: media,
                      K_MEDIA_TYPE: get(scene_key(number, "media_type"), MEDIA_TYPE_AUTO),
                      K_STATION: station}
                 )
+            if dpt == DPT_SWITCH and get(scene_key(number, "toggle")) and steps:
+                # Umschalten: ein Befehl mit allen Schritten; läuft diese Szene schon, pausiert er
+                commands.append(
+                    {**base, K_ID: f"scene_{number}:{dpt}:toggle", K_ACTION: ACT_SCENE_TOGGLE,
+                     K_SCENE_NO: number, K_STEPS: steps}
+                )
+            else:
+                commands.extend(steps)
         if bit_address:
             commands.append(
                 {K_ID: f"scene_{number}:off", K_ADDRESS: bit_address, K_DPT: DPT_SWITCH,
@@ -264,6 +279,7 @@ class KnxMediaPlayerController:
         self.entry = entry
         self.enabled = True
         self.last_command: dict[str, Any] | None = None
+        self._active_scene: int | None = None  # zuletzt gestartete Szene (für „Umschalten“)
         self.player: str = entry.data[CONF_PLAYER]
         self._settings: dict[str, Any] = {**entry.data, **entry.options}
         self._store = Store(hass, STORE_VERSION, f"{DOMAIN}.{entry.entry_id}")
@@ -610,6 +626,7 @@ class KnxMediaPlayerController:
     async def _async_start(self, state) -> None:
         """Wiedergabe starten; spielt der Player noch nicht, zuerst Startlautstärke und Startquelle/-medium/-sender."""
         if state.state != STATE_PLAYING:
+            self._active_scene = None
             if self._get(CONF_START_UNGROUP):
                 await self._async_ungroup(state)
             volume = self._get(CONF_START_VOLUME)
@@ -657,7 +674,15 @@ class KnxMediaPlayerController:
             await self._async_player_call("volume_mute", is_volume_muted=bool(value))
         elif action == ACT_UNGROUP:
             await self._async_ungroup(state)
+        elif action == ACT_SCENE_TOGGLE:
+            if state.state == STATE_PLAYING and self._active_scene == command.get(K_SCENE_NO):
+                await self._async_pause(state)
+            else:
+                for step in command.get(K_STEPS, []):
+                    await self._async_do(step.get(K_ACTION), step, value, state)
         elif action == ACT_PLAY_CONTENT:
+            if command.get(K_SCENE_NO) is not None:
+                self._active_scene = command[K_SCENE_NO]
             await self._async_play_content(
                 state,
                 command.get(K_SOURCE_NAME),

@@ -150,13 +150,17 @@
               "scene_1_media": "Media (Music Assistant)",
               "scene_1_media_type": "Media type",
               "scene_1_volume": "Volume",
-              "scene_1_address": "1-bit address"
+              "scene_1_ungroup": "Leave group at start",
+              "scene_1_address": "1-bit address",
+              "scene_1_toggle": "Toggle with the 1-bit address"
             },
             "data_description": {
               "scene_1_station": "Fixed station list and Radio Browser. Plays when neither source nor media is set or they do not start (fallback).",
               "scene_1_source": "Pick from the player's sources or type the name. Takes precedence over media and station; if it does not start, media or station plays instead.",
               "scene_1_media": "Name or URI of a playlist, album, station etc. (e.g. library://playlist/1). Used when no source is set or it does not start; takes precedence over the station.",
-              "scene_1_media_type": "Empty = automatic."
+              "scene_1_media_type": "Empty = automatic.",
+              "scene_1_ungroup": "The speaker plays on its own, the rest of the group keeps playing. Applies in addition to the checkbox of the playback option.",
+              "scene_1_toggle": "Only with its own 1-bit address: 1 starts the scene; if it is already playing, 1 pauses instead (one button for on and off). 0 always pauses."
             }
           },
           "scene_2": {
@@ -168,13 +172,17 @@
               "scene_2_media": "Media (Music Assistant)",
               "scene_2_media_type": "Media type",
               "scene_2_volume": "Volume",
-              "scene_2_address": "1-bit address"
+              "scene_2_ungroup": "Leave group at start",
+              "scene_2_address": "1-bit address",
+              "scene_2_toggle": "Toggle with the 1-bit address"
             },
             "data_description": {
               "scene_2_station": "Fixed station list and Radio Browser. Plays when neither source nor media is set or they do not start (fallback).",
               "scene_2_source": "Pick from the player's sources or type the name. Takes precedence over media and station; if it does not start, media or station plays instead.",
               "scene_2_media": "Name or URI of a playlist, album, station etc. (e.g. library://playlist/1). Used when no source is set or it does not start; takes precedence over the station.",
-              "scene_2_media_type": "Empty = automatic."
+              "scene_2_media_type": "Empty = automatic.",
+              "scene_2_ungroup": "The speaker plays on its own, the rest of the group keeps playing. Applies in addition to the checkbox of the playback option.",
+              "scene_2_toggle": "Only with its own 1-bit address: 1 starts the scene; if it is already playing, 1 pauses instead (one button for on and off). 0 always pauses."
             }
           },
           "scene_3": {
@@ -186,13 +194,17 @@
               "scene_3_media": "Media (Music Assistant)",
               "scene_3_media_type": "Media type",
               "scene_3_volume": "Volume",
-              "scene_3_address": "1-bit address"
+              "scene_3_ungroup": "Leave group at start",
+              "scene_3_address": "1-bit address",
+              "scene_3_toggle": "Toggle with the 1-bit address"
             },
             "data_description": {
               "scene_3_station": "Fixed station list and Radio Browser. Plays when neither source nor media is set or they do not start (fallback).",
               "scene_3_source": "Pick from the player's sources or type the name. Takes precedence over media and station; if it does not start, media or station plays instead.",
               "scene_3_media": "Name or URI of a playlist, album, station etc. (e.g. library://playlist/1). Used when no source is set or it does not start; takes precedence over the station.",
-              "scene_3_media_type": "Empty = automatic."
+              "scene_3_media_type": "Empty = automatic.",
+              "scene_3_ungroup": "The speaker plays on its own, the rest of the group keeps playing. Applies in addition to the checkbox of the playback option.",
+              "scene_3_toggle": "Only with its own 1-bit address: 1 starts the scene; if it is already playing, 1 pauses instead (one button for on and off). 0 always pauses."
             }
           },
           "scene_4": {
@@ -204,13 +216,17 @@
               "scene_4_media": "Media (Music Assistant)",
               "scene_4_media_type": "Media type",
               "scene_4_volume": "Volume",
-              "scene_4_address": "1-bit address"
+              "scene_4_ungroup": "Leave group at start",
+              "scene_4_address": "1-bit address",
+              "scene_4_toggle": "Toggle with the 1-bit address"
             },
             "data_description": {
               "scene_4_station": "Fixed station list and Radio Browser. Plays when neither source nor media is set or they do not start (fallback).",
               "scene_4_source": "Pick from the player's sources or type the name. Takes precedence over media and station; if it does not start, media or station plays instead.",
               "scene_4_media": "Name or URI of a playlist, album, station etc. (e.g. library://playlist/1). Used when no source is set or it does not start; takes precedence over the station.",
-              "scene_4_media_type": "Empty = automatic."
+              "scene_4_media_type": "Empty = automatic.",
+              "scene_4_ungroup": "The speaker plays on its own, the rest of the group keeps playing. Applies in addition to the checkbox of the playback option.",
+              "scene_4_toggle": "Only with its own 1-bit address: 1 starts the scene; if it is already playing, 1 pauses instead (one button for on and off). 0 always pauses."
             }
           },
           "scene_5": {
@@ -222,13 +238,17 @@
               "scene_5_media": "Media (Music Assistant)",
               "scene_5_media_type": "Media type",
               "scene_5_volume": "Volume",
-              "scene_5_address": "1-bit address"
+              "scene_5_ungroup": "Leave group at start",
+              "scene_5_address": "1-bit address",
+              "scene_5_toggle": "Toggle with the 1-bit address"
             },
             "data_description": {
               "scene_5_station": "Fixed station list and Radio Browser. Plays when neither source nor media is set or they do not start (fallback).",
               "scene_5_source": "Pick from the player's sources or type the name. Takes precedence over media and station; if it does not start, media or station plays instead.",
               "scene_5_media": "Name or URI of a playlist, album, station etc. (e.g. library://playlist/1). Used when no source is set or it does not start; takes precedence over the station.",
-              "scene_5_media_type": "Empty = automatic."
+              "scene_5_media_type": "Empty = automatic.",
+              "scene_5_ungroup": "The speaker plays on its own, the rest of the group keeps playing. Applies in addition to the checkbox of the playback option.",
+              "scene_5_toggle": "Only with its own 1-bit address: 1 starts the scene; if it is already playing, 1 pauses instead (one button for on and off). 0 always pauses."
             }
           }
         }

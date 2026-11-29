@@ -294,6 +294,7 @@ def _options_schema(
             scene_key(number, f)
             for f in ("source", "volume", "address", "media", "media_type", "station")
         )
+        ungroup_key, toggle_key = scene_key(number, "ungroup"), scene_key(number, "toggle")
         sections[vol.Required(f"scene_{number}")] = _section(
             {
                 **(
@@ -311,7 +312,9 @@ def _options_schema(
                 ),
                 vol.Optional(station_key, description=_suggest(station_key, defaults)): station,
                 vol.Optional(vol_key, description=_suggest(vol_key, defaults)): _number(0, 100),
+                vol.Optional(ungroup_key, default=bool(defaults.get(ungroup_key, False))): bool,
                 **_addresses([addr_key]),
+                vol.Optional(toggle_key, default=bool(defaults.get(toggle_key, False))): bool,
             }
         )
     return vol.Schema(sections)

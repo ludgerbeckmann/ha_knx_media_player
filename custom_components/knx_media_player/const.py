@@ -75,6 +75,8 @@ K_WHEN = "when"
 K_SCENE = "scene"
 K_VOLUME = "volume"
 K_SOURCE_NAME = "source_name"
+K_SCENE_NO = "scene_no"
+K_STEPS = "steps"
 K_STATION = "station"
 K_MEDIA = "media"
 K_MEDIA_TYPE = "media_type"
@@ -105,6 +107,7 @@ ACT_VOLUME_DOWN = "volume_down"
 ACT_VOLUME_DIM = "volume_dim"
 ACT_MUTE_SET = "mute_set"
 ACT_UNGROUP = "ungroup"  # Player aus seiner Gruppe lösen (vor dem Start)
+ACT_SCENE_TOGGLE = "scene_toggle"  # Szene auf eigener 1-Bit-Adresse: läuft sie gerade, Pause, sonst starten
 ACT_PLAY_CONTENT = "play_content"  # Quelle, sonst Medium, sonst Sender (mit Ersatz)
 
 # Quellen der Rückmeldungen
