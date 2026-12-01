@@ -19,6 +19,7 @@ from homeassistant.const import STATE_PLAYING, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import (
+    async_call_later,
     async_track_state_change_event,
     async_track_time_interval,
 )
@@ -72,6 +73,7 @@ from .const import (
     CONF_STOP_INSTEAD,
     CONF_VOLUME_STEP,
     DEFAULT_MAX_VOLUME,
+    START_CHECK_SECONDS,
     DEFAULT_VOLUME_STEP,
     DOMAIN,
     MEDIA_TYPE_AUTO,
@@ -280,6 +282,9 @@ class KnxMediaPlayerController:
         self.enabled = True
         self.last_command: dict[str, Any] | None = None
         self._active_scene: int | None = None  # zuletzt gestartete Szene (für „Umschalten“)
+        self._started = False  # der laufende Befehl hat einen Start ausgelöst (für die Prüfung danach)
+        self._last_content: str | None = None  # womit zuletzt gestartet wurde (für die Warnung)
+        self._start_check: CALLBACK_TYPE | None = None
         self.player: str = entry.data[CONF_PLAYER]
         self._settings: dict[str, Any] = {**entry.data, **entry.options}
         self._store = Store(hass, STORE_VERSION, f"{DOMAIN}.{entry.entry_id}")
@@ -347,6 +352,7 @@ class KnxMediaPlayerController:
         await self._async_register()
 
     def async_stop(self) -> None:
+        self._cancel_start_check()
         for unsub in self._unsubs:
             unsub()
         self._unsubs.clear()
@@ -369,6 +375,7 @@ class KnxMediaPlayerController:
 
         Gibt None bei Erfolg zurück, sonst den Fehler. Mit `quiet` meldet der Aufrufer ihn selbst
         (z. B. beim Wechsel auf einen Ersatz), hier steht er nur im Debug-Protokoll."""
+        _LOGGER.debug("%s: Aufruf %s.%s %s", self.entry.title, domain, service, data)
         try:
             await self.hass.services.async_call(domain, service, data, blocking=True)
         except Exception as err:  # noqa: BLE001
@@ -478,14 +485,32 @@ class KnxMediaPlayerController:
 
     async def _async_run_command(self, command: dict[str, Any], raw: Any) -> None:
         decoded = self._decode(command, raw)
-        if decoded is None or not decoded[1]:
+        if decoded is None:
+            _LOGGER.debug(
+                "%s: Telegramm auf %s nicht lesbar (%r), Befehl %s", self.entry.title,
+                command.get(K_ADDRESS), raw, command.get(K_ACTION),
+            )
+            return
+        if not decoded[1]:
+            _LOGGER.debug(
+                "%s: Telegramm %s=%r löst %s nicht aus (Bedingung nicht erfüllt)",
+                self.entry.title, command.get(K_ADDRESS), decoded[0], command.get(K_ACTION),
+            )
             return
         value = decoded[0]
         state = self._player_state()
         if state is None:
             _LOGGER.debug("%s: Media Player %s nicht verfügbar", self.entry.title, self.player)
             return
+        _LOGGER.debug(
+            "%s: Telegramm %s=%r -> %s (Player: %s)", self.entry.title,
+            command.get(K_ADDRESS), value, command.get(K_ACTION), state.state,
+        )
+        self._cancel_start_check()  # ein neuer Befehl (z. B. Pause) gilt vor der Prüfung
+        self._started = False
         await self._async_do(command.get(K_ACTION), command, value, state)
+        if self._started:
+            self._schedule_start_check(command)
         self.last_command = {
             "time": dt_util.utcnow().isoformat(),
             "address": command.get(K_ADDRESS),
@@ -493,6 +518,34 @@ class KnxMediaPlayerController:
             "value": value if isinstance(value, (bool, int, float, str)) else None,
         }
         await self._async_save()
+
+    # --- Prüfung nach dem Start -----------------------------------------------------
+
+    def _cancel_start_check(self) -> None:
+        if self._start_check is not None:
+            self._start_check()
+            self._start_check = None
+
+    def _schedule_start_check(self, command: dict[str, Any]) -> None:
+        """Nach einem Startbefehl prüfen, ob der Player spielt; sonst Warnung mit dem, was lief."""
+        address, action = command.get(K_ADDRESS), command.get(K_ACTION)
+        content = self._last_content
+
+        @callback
+        def _check(_now: datetime) -> None:
+            self._start_check = None
+            state = self._player_state()
+            if state is not None and state.state == STATE_PLAYING:
+                return
+            _LOGGER.warning(
+                "%s: Start über %s (%s) ohne Wirkung: %s steht nach %s s auf %r%s. Das Telegramm kam an und "
+                "der Befehl lief ohne Fehler durch; der Player hat nicht gestartet (Player oder Netzwerk prüfen).",
+                self.entry.title, address, action, self.player, START_CHECK_SECONDS,
+                state.state if state is not None else "nicht verfügbar",
+                f", zuletzt aufgerufen: {content}" if content else "",
+            )
+
+        self._start_check = async_call_later(self.hass, START_CHECK_SECONDS, _check)
 
     def _clamp(self, percent: float) -> float:
         return max(0.0, min(float(percent), self._max_volume))
@@ -600,6 +653,8 @@ class KnxMediaPlayerController:
             else:
                 error = await self._async_play_station(value)
             if error is None:
+                self._last_content = f"{kind} {value!r}"
+                _LOGGER.debug("%s: %s %r aufgerufen", self.entry.title, kind, value)
                 return True
             later = steps[index + 1 :]
             _LOGGER.warning(
@@ -626,6 +681,8 @@ class KnxMediaPlayerController:
     async def _async_start(self, state) -> None:
         """Wiedergabe starten; spielt der Player noch nicht, zuerst Startlautstärke und Startquelle/-medium/-sender."""
         if state.state != STATE_PLAYING:
+            self._started = True
+            self._last_content = None
             self._active_scene = None
             if self._get(CONF_START_UNGROUP):
                 await self._async_ungroup(state)
@@ -678,9 +735,13 @@ class KnxMediaPlayerController:
             if state.state == STATE_PLAYING and self._active_scene == command.get(K_SCENE_NO):
                 await self._async_pause(state)
             else:
+                self._started = True
+                self._last_content = None
                 for step in command.get(K_STEPS, []):
                     await self._async_do(step.get(K_ACTION), step, value, state)
         elif action == ACT_PLAY_CONTENT:
+            self._started = True
+            self._last_content = None
             if command.get(K_SCENE_NO) is not None:
                 self._active_scene = command[K_SCENE_NO]
             await self._async_play_content(

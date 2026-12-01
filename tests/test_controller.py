@@ -1,6 +1,7 @@
 """Tests für Controller, Entitäten und Dialoge."""
 
 from datetime import timedelta
+import logging
 
 import pytest
 from homeassistant.data_entry_flow import InvalidData
@@ -316,6 +317,64 @@ async def test_scene_without_toggle_always_restarts(hass: HomeAssistant) -> None
     await _telegram(hass, "3/0/1", 1)
     await _telegram(hass, "3/0/1", 1)
     assert len(m["select_source"]) == 2 and not m["media_pause"]
+
+
+LOGGER = "custom_components.knx_media_player.controller"
+
+
+async def test_start_without_effect_warns(hass: HomeAssistant, caplog) -> None:
+    # Player bleibt pausiert (Dienste sind nur Attrappen) -> nach 15 s Warnung mit Adresse und Aufruf
+    _, m = await _setup(hass, start_source="Jazz", addr_toggle="1/0/4")
+    await _telegram(hass, "1/0/4", 1)
+    assert m["select_source"]
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=16))
+    await hass.async_block_till_done()
+    warnings = [r.getMessage() for r in caplog.records if r.name == LOGGER and r.levelname == "WARNING"]
+    assert len(warnings) == 1
+    assert "1/0/4" in warnings[0] and "ohne Wirkung" in warnings[0] and "Quelle 'Jazz'" in warnings[0]
+    assert "paused" in warnings[0]
+
+
+async def test_start_check_silent_when_playing(hass: HomeAssistant, caplog) -> None:
+    _, m = await _setup(hass, start_source="Jazz", addr_toggle="1/0/4")
+    await _telegram(hass, "1/0/4", 1)
+    hass.states.async_set(PLAYER, "playing", {"volume_level": 0.3, "media_duration": 200})
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=16))
+    await hass.async_block_till_done()
+    assert not [r for r in caplog.records if r.name == LOGGER and r.levelname == "WARNING"]
+
+
+async def test_start_check_cancelled_by_next_command(hass: HomeAssistant, caplog) -> None:
+    _, m = await _setup(hass, start_source="Jazz", addr_play_pause="1/0/1")
+    await _telegram(hass, "1/0/1", 1)  # Start
+    await _telegram(hass, "1/0/1", 0)  # Pause innerhalb der Wartezeit
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=16))
+    await hass.async_block_till_done()
+    assert not [r for r in caplog.records if r.name == LOGGER and r.levelname == "WARNING"]
+
+
+async def test_scene_start_without_effect_warns(hass: HomeAssistant, caplog) -> None:
+    _, m = await _setup(
+        hass, scene_1_source="Jazz", scene_1_address="3/0/1", scene_1_toggle=True
+    )
+    await _telegram(hass, "3/0/1", 1)
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=16))
+    await hass.async_block_till_done()
+    warnings = [r.getMessage() for r in caplog.records if r.name == LOGGER and r.levelname == "WARNING"]
+    assert len(warnings) == 1 and "3/0/1" in warnings[0] and "scene_toggle" in warnings[0]
+
+
+async def test_debug_trace_of_telegram_and_calls(hass: HomeAssistant, caplog) -> None:
+    caplog.set_level(logging.DEBUG, logger=LOGGER)
+    _, m = await _setup(hass, start_source="Jazz", addr_toggle="1/0/4", addr_play_pause="1/0/1")
+    await _telegram(hass, "1/0/4", 1)
+    text = "\n".join(r.getMessage() for r in caplog.records if r.name == LOGGER)
+    assert "Telegramm 1/0/4=True -> play_pause" in text or "Telegramm 1/0/4" in text
+    assert "Aufruf media_player.select_source" in text and "Quelle 'Jazz' aufgerufen" in text
+    caplog.clear()
+    await _telegram(hass, "1/0/1", 0)  # 0 = Pause, Befehl "Play" greift nicht
+    text = "\n".join(r.getMessage() for r in caplog.records if r.name == LOGGER)
+    assert "löst play nicht aus" in text
 
 
 async def test_scenes(hass: HomeAssistant) -> None:

@@ -29,6 +29,9 @@ CONF_STATION_URIS = "station_uris"
 CONF_MEDIA_URIS = "media_uris"
 CONF_IDLE_TEXT = "idle_text"
 
+# Wartezeit, nach der geprüft wird, ob der Player nach einem Startbefehl spielt (Warnung, wenn nicht)
+START_CHECK_SECONDS = 15
+
 DEFAULT_MAX_VOLUME = 100
 DEFAULT_VOLUME_STEP = 5
 
