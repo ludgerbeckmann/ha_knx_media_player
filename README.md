@@ -196,3 +196,12 @@ pytest
 
 Der Workflow `auto-release.yml` erstellt aus der Version in `manifest.json` bei jeder Änderung auf `main` Tag und
 Release. Lizenz: siehe [LICENSE](LICENSE).
+
+## Fehlersuche
+
+- **Ohne Einstellung:** Spielt der Player nach einem Startbefehl (Play, Umschalten, Szene) nach 15 Sekunden nicht, steht eine Warnung im Protokoll:
+  „Start über `10/0/4` (scene_toggle) ohne Wirkung: … steht auf ‚paused‘, zuletzt aufgerufen: Quelle ‚…‘“. Das heißt: Das KNX-Telegramm kam an und
+  der Befehl lief ohne Fehler, der Player hat aber nicht gestartet (Player oder Netzwerk prüfen). Kam gar keine Warnung und passierte nichts,
+  fehlt das Telegramm (Taster, ETS-Verknüpfung, Adresse); das zeigt der Sensor „Letzter KNX-Befehl“ und der Gruppenmonitor der KNX-Integration.
+- **Debug-Protokoll** (Einstellungen → Geräte & Dienste → KNX Media Player → Debug-Protokollierung aktivieren): Zeigt je Telegramm Adresse, Wert und
+  erkannten Befehl, jeden Dienstaufruf an den Player und warum ein Telegramm nichts auslöste.
