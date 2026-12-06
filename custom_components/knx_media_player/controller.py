@@ -136,6 +136,7 @@ KNX_EVENT = "knx_event"
 KNX_RELOADED_EVENT = "event_knx_reloaded"
 REREGISTER_INTERVAL = timedelta(minutes=5)
 _UNKNOWN = (STATE_UNAVAILABLE, STATE_UNKNOWN)
+SONOS_RADIO_PREFIX = "x-rincon-mp3radio://"  # Sonos spielt die Adresse als Radio-Stream
 
 # KNX-Datentyp der Rückmeldung je Quelle (Kennung für `knx.send`)
 _STATUS_DPT = {
@@ -599,7 +600,7 @@ class KnxMediaPlayerController:
 
         Gibt None bei Erfolg zurück, sonst den Fehler (siehe `_async_play_content`)."""
         if url := STATIONS.get(station):
-            return await self._async_play_media(url, None)
+            return await self._async_play_media(self._stream_address(url), None)
         station = (self._get(CONF_STATION_URIS) or {}).get(station, station)
         if media_source.is_media_source_id(station):
             if player_kind(self.hass, self.player) in (KIND_SONOS, KIND_MUSIC_ASSISTANT):
@@ -617,8 +618,18 @@ class KnxMediaPlayerController:
                 media_content_type=media.mime_type or PLAY_MEDIA_AUTO_TYPE,
             )
         if station.startswith(("http://", "https://")):
-            return await self._async_play_media(station, None)
+            return await self._async_play_media(self._stream_address(station), None)
         return ValueError("nicht in der Senderliste")
+
+    def _stream_address(self, url: str) -> str:
+        """Stream-Adresse für den Player: bei Sonos mit Radio-Vorsatz `x-rincon-mp3radio://`.
+
+        Ohne Vorsatz behandelt Sonos die Adresse als Titel und lehnt Streams ohne Dateiendung
+        (z. B. `…/stream/mp3?aggregator=…`) mit „UPnP Error 714: Illegal MIME-Type“ ab.
+        Andere Player bekommen die Adresse unverändert."""
+        if player_kind(self.hass, self.player) == KIND_SONOS and url.startswith(("http://", "https://")):
+            return f"{SONOS_RADIO_PREFIX}{url}"
+        return url
 
     async def _async_play_content(
         self,
