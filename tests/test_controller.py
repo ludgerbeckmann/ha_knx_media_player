@@ -1452,3 +1452,31 @@ async def test_scene_with_station_needs_trigger(hass: HomeAssistant) -> None:
         result["flow_id"], page(scene_4_station="WDR 4")
     )
     assert bad["errors"] == {"base": "scene_no_trigger"}
+
+
+async def test_sonos_gets_radio_prefix_for_streams(hass: HomeAssistant) -> None:
+    """Sonos: feste Sender und freie Adressen als Radio (`x-rincon-mp3radio://`), sonst Fehler 714."""
+    from custom_components.knx_media_player.stations import STATIONS
+
+    _register_player(hass, "sonos")
+    _, m = await _setup(
+        hass, addr_scene="3/0/1", scene_1_station="Radio WMW",
+        scene_2_station="https://example.org/live", scene_3_station=RB_URI,
+    )
+    await _telegram(hass, "3/0/1", (0,))
+    assert m["play_media"][-1].data["media_content_id"] == "x-rincon-mp3radio://" + STATIONS["Radio WMW"]
+    await _telegram(hass, "3/0/1", (1,))
+    assert m["play_media"][-1].data["media_content_id"] == "x-rincon-mp3radio://https://example.org/live"
+    await _telegram(hass, "3/0/1", (2,))  # Radio Browser bleibt unverändert
+    assert m["play_media"][-1].data["media_content_id"] == RB_URI
+
+
+@pytest.mark.parametrize("platform", ["music_assistant", None])
+async def test_other_players_get_plain_stream_address(hass: HomeAssistant, platform: str | None) -> None:
+    from custom_components.knx_media_player.stations import STATIONS
+
+    if platform:
+        _register_player(hass, platform)
+    _, m = await _setup(hass, addr_scene="3/0/1", scene_1_station="Radio WMW")
+    await _telegram(hass, "3/0/1", (0,))
+    assert m["play_media"][-1].data["media_content_id"] == STATIONS["Radio WMW"]
