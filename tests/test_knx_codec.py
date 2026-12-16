@@ -66,3 +66,18 @@ def test_truncate_text():
     assert truncate_text("Zürich Hbf abcdefgh") == "Zürich Hbf abc"
     assert truncate_text(None) == ""
     assert truncate_text("日本語") == "???"   # nicht in ISO 8859-1 darstellbar
+
+
+def test_match_source() -> None:
+    from custom_components.knx_media_player.helpers import match_source
+
+    lst = ["Radio WMW", "WDR2 Münsterland", "WDR 2 Münsterland", "Jazz"]
+    assert match_source("Jazz", lst) == ("Jazz", None)
+    assert match_source("WDR 2 Münsterland", lst) == ("WDR 2 Münsterland", None)  # exakt gewinnt
+    assert match_source("  jazz ", lst) == ("Jazz", None)
+    assert match_source("Radio   WMW", lst) == ("Radio WMW", None)
+    assert match_source("RadioWMW", lst) == ("Radio WMW", None)
+    name, reason = match_source("WDR2Münsterland", lst + ["WDR2  Münsterland"])
+    assert name is None and "nicht eindeutig" in reason
+    name, reason = match_source("Blues", lst)
+    assert name is None and "Quellenliste" in reason

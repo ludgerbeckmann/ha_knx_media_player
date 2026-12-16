@@ -117,7 +117,7 @@ from .const import (
     scene_key,
     signal_update,
 )
-from .helpers import KIND_MUSIC_ASSISTANT, KIND_SONOS, player_kind
+from .helpers import KIND_MUSIC_ASSISTANT, KIND_SONOS, match_source, player_kind
 from .knx_codec import (
     decode_dimming,
     decode_percent,
@@ -653,12 +653,13 @@ class KnxMediaPlayerController:
         for index, (kind, value) in enumerate(steps):
             if kind == "Quelle":
                 sources = state.attributes.get("source_list") or []
-                if sources and value not in sources:
-                    error: Exception | None = ValueError(
-                        "nicht in der Quellenliste des Players, Sonos hat die Favoriten evtl. noch nicht geladen"
-                    )
+                matched, reason = match_source(value, sources) if sources else (value, None)
+                if matched is None:
+                    error: Exception | None = ValueError(reason)
                 else:
-                    error = await self._async_player_call("select_source", quiet=True, source=value)
+                    if matched != value:
+                        _LOGGER.debug("%s: Quelle %r als %r in der Quellenliste gefunden", self.entry.title, value, matched)
+                    error = await self._async_player_call("select_source", quiet=True, source=matched)
             elif kind == "Medium":
                 error = await self._async_play_media(self._media_address(value), media_type)
             else:
