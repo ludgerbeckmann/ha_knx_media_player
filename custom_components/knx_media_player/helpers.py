@@ -270,3 +270,30 @@ async def async_station_choices(hass: HomeAssistant) -> Choices:
         uris=radio.uris,
         labels={**radio.labels, **fixed.labels},
     )
+
+
+def match_source(value: str, sources: list[str]) -> tuple[str | None, str | None]:
+    """Quelle in der `source_list` des Players suchen, tolerant gegen kleine Schreibabweichungen.
+
+    Stufen (die erste mit genau einem Treffer gewinnt): exakt; gleich nach Normalisierung (Groß-/
+    Kleinschreibung, Leerzeichen am Rand und mehrfache Leerzeichen); gleich ohne alle Nicht-Buchstaben
+    und -Ziffern (z. B. „WDR2 Münsterland“ und „WDR 2 Münsterland“). Mehrere Treffer in einer Stufe
+    ergeben keinen Treffer, geraten wird nicht.
+
+    Rückgabe: (Name aus der Liste, None) oder (None, Grund)."""
+    if value in sources:
+        return value, None
+    stages = (
+        lambda t: " ".join(t.split()).casefold(),
+        lambda t: "".join(c for c in t.casefold() if c.isalnum()),
+    )
+    for norm in stages:
+        key = norm(value)
+        if not key:
+            continue
+        hits = [name for name in dict.fromkeys(sources) if norm(name) == key]
+        if len(hits) == 1:
+            return hits[0], None
+        if len(hits) > 1:
+            return None, "nicht eindeutig in der Quellenliste: " + ", ".join(repr(h) for h in hits)
+    return None, "nicht in der Quellenliste des Players, Sonos hat die Favoriten evtl. noch nicht geladen"

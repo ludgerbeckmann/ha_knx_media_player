@@ -1480,3 +1480,24 @@ async def test_other_players_get_plain_stream_address(hass: HomeAssistant, platf
     _, m = await _setup(hass, addr_scene="3/0/1", scene_1_station="Radio WMW")
     await _telegram(hass, "3/0/1", (0,))
     assert m["play_media"][-1].data["media_content_id"] == STATIONS["Radio WMW"]
+
+
+async def test_source_tolerant_match_uses_list_name(hass: HomeAssistant) -> None:
+    # Leerzeichen/Schreibweise weicht ab: der Name aus der Quellenliste wird verwendet
+    _, m = await _setup(
+        hass, attrs={"source_list": ["Radio WMW", "Jazz"]}, start_source="radio  wmw ",
+        addr_toggle="1/0/4",
+    )
+    await _telegram(hass, "1/0/4", 1)
+    assert m["select_source"][-1].data["source"] == "Radio WMW"
+
+
+async def test_source_ambiguous_not_guessed(hass: HomeAssistant, caplog) -> None:
+    _, m = await _setup(
+        hass, attrs={"source_list": ["WDR2 Münsterland", "WDR 2 Münsterland"]},
+        start_source="wdr2münsterland", start_station="WDR 4", addr_toggle="1/0/4",
+    )
+    await _telegram(hass, "1/0/4", 1)
+    assert not m["select_source"]
+    assert m["play_media"][-1].data["media_content_id"] == WDR4
+    assert "nicht eindeutig" in _own_logs(caplog, "WARNING")[0].getMessage()
