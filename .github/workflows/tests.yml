@@ -21,7 +21,9 @@ jobs:
           python-version: "3.14"
 
       - name: Abhängigkeiten installieren
-        run: pip install pytest-homeassistant-custom-component
+        # habluetooth fest: Version 10 passt nicht zu Home Assistant 2026.10.4 (dort 7.1.2), alle Tests
+        # brechen sonst beim Aufbau ab. Bei neuerem Home Assistant anpassen oder entfernen.
+        run: pip install pytest-homeassistant-custom-component "habluetooth==7.1.2"
 
       - name: Tests ausführen
         run: pytest
