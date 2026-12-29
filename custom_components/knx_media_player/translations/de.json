@@ -37,12 +37,14 @@
             "data": {
               "max_volume": "Lautstärkegrenze",
               "volume_step": "Lautstärkeschritt",
-              "pause_mode": "Pause-Befehl"
+              "pause_mode": "Pause-Befehl",
+              "toggle_trigger": "Umschalten reagiert auf"
             },
             "data_description": {
               "max_volume": "Höchste Lautstärke, die über KNX eingestellt werden kann.",
               "volume_step": "Schritt für „Lauter/Leiser“ und relatives Dimmen.",
-              "pause_mode": "Was ein Pause-Befehl auslöst (Play/Pause-Schalter = 0, Szene „aus“, Taster bei laufender Wiedergabe). „Automatisch“ stoppt Livestreams ohne Dauer (Radio) und pausiert alles andere. Der Stopp-Befehl stoppt immer."
+              "pause_mode": "Was ein Pause-Befehl auslöst (Play/Pause-Schalter = 0, Szene „aus“, Taster bei laufender Wiedergabe). „Automatisch“ stoppt Livestreams ohne Dauer (Radio) und pausiert alles andere. Der Stopp-Befehl stoppt immer.",
+              "toggle_trigger": "Gilt für „Play/Pause Taster“ und für Szenen mit Umschalten. „1 und 0“ ist für Taster gedacht, die abwechselnd 1 und 0 senden und den Zustand nicht kennen: Jeder Druck schaltet um. Nicht wählen, wenn auf diese Adressen auch ein „Zentral aus“ (0) sendet."
             }
           },
           "playback": {
@@ -52,13 +54,17 @@
               "addr_play_pause": "Play/Pause Schalter (1 Bit)",
               "addr_next_prev": "Nächster/Vorheriger Titel (1 Bit)",
               "addr_stop": "Stopp (1 Bit)",
-              "addr_toggle": "Play/Pause Taster (1 Bit)"
+              "addr_toggle": "Play/Pause Taster (1 Bit)",
+              "addr_shuffle": "Zufallswiedergabe (1 Bit)",
+              "addr_repeat": "Wiederholen (1 Bit)"
             },
             "data_description": {
               "addr_play_pause": "1 = Wiedergabe, 0 = Pause.",
               "addr_next_prev": "1 = nächster, 0 = vorheriger Titel.",
               "addr_stop": "1 = Stopp.",
-              "addr_toggle": "1 = zwischen Wiedergabe und Pause umschalten. 0 wird ignoriert."
+              "addr_toggle": "1 = zwischen Wiedergabe und Pause umschalten. 0 wird ignoriert, außer „Umschalten reagiert auf“ steht auf „1 und 0“.",
+              "addr_shuffle": "1 = ein, 0 = aus.",
+              "addr_repeat": "1 = Warteschlange wiederholen, 0 = aus."
             }
           },
           "start": {
@@ -102,7 +108,9 @@
             "description": "Gruppenadressen, an die gesendet wird, ob der Player spielt oder pausiert (auch als Antwort auf Lesetelegramme).",
             "data": {
               "status_playing": "Spielt (1 Bit)",
-              "status_paused": "Pausiert (1 Bit, optional)"
+              "status_paused": "Pausiert (1 Bit, optional)",
+              "status_shuffle": "Zufallswiedergabe (1 Bit)",
+              "status_repeat": "Wiederholen (1 Bit)"
             },
             "data_description": {
               "status_playing": "1 = spielt, 0 = spielt nicht (pausiert oder gestoppt). Das genügt meist als einzige Adresse.",
@@ -125,10 +133,12 @@
               "status_artist": "Interpret",
               "status_album": "Album",
               "status_source": "Quelle",
+              "status_next_title": "Nächster Titel",
               "idle_text": "Text, wenn nichts spielt"
             },
             "data_description": {
-              "idle_text": "Wird gesendet, solange der Player nicht spielt. Leer = leerer Text."
+              "idle_text": "Wird gesendet, solange der Player nicht spielt. Leer = leerer Text.",
+              "status_next_title": "Nur bei Sonos und Music Assistant und nur bei Warteschlangen (Playlist, Album). Bei Radio und bei Sonos mit Zufallswiedergabe wird der Text für „nichts spielt“ gesendet."
             }
           },
           "scenes": {
@@ -160,7 +170,7 @@
               "scene_1_media": "Name oder URI einer Playlist, eines Albums, Senders usw. (z. B. library://playlist/1). Wird genutzt, wenn keine Quelle gesetzt ist oder sie nicht startet; hat Vorrang vor dem Sender.",
               "scene_1_media_type": "Leer = automatisch.",
               "scene_1_ungroup": "Der Lautsprecher spielt allein, die übrige Gruppe spielt weiter. Gilt zusätzlich zum Haken der Wiedergabeoption.",
-              "scene_1_toggle": "Nur mit eigener 1-Bit-Adresse: 1 startet die Szene, läuft sie schon, pausiert 1 stattdessen (ein Taster für Ein und Aus). 0 pausiert immer."
+              "scene_1_toggle": "Nur mit eigener 1-Bit-Adresse: 1 startet die Szene, läuft sie schon, pausiert 1 stattdessen (ein Taster für Ein und Aus). 0 pausiert immer, außer „Umschalten reagiert auf“ steht auf „1 und 0“: dann schaltet auch 0 um."
             }
           },
           "scene_2": {
@@ -182,7 +192,7 @@
               "scene_2_media": "Name oder URI einer Playlist, eines Albums, Senders usw. (z. B. library://playlist/1). Wird genutzt, wenn keine Quelle gesetzt ist oder sie nicht startet; hat Vorrang vor dem Sender.",
               "scene_2_media_type": "Leer = automatisch.",
               "scene_2_ungroup": "Der Lautsprecher spielt allein, die übrige Gruppe spielt weiter. Gilt zusätzlich zum Haken der Wiedergabeoption.",
-              "scene_2_toggle": "Nur mit eigener 1-Bit-Adresse: 1 startet die Szene, läuft sie schon, pausiert 1 stattdessen (ein Taster für Ein und Aus). 0 pausiert immer."
+              "scene_2_toggle": "Nur mit eigener 1-Bit-Adresse: 1 startet die Szene, läuft sie schon, pausiert 1 stattdessen (ein Taster für Ein und Aus). 0 pausiert immer, außer „Umschalten reagiert auf“ steht auf „1 und 0“: dann schaltet auch 0 um."
             }
           },
           "scene_3": {
@@ -204,7 +214,7 @@
               "scene_3_media": "Name oder URI einer Playlist, eines Albums, Senders usw. (z. B. library://playlist/1). Wird genutzt, wenn keine Quelle gesetzt ist oder sie nicht startet; hat Vorrang vor dem Sender.",
               "scene_3_media_type": "Leer = automatisch.",
               "scene_3_ungroup": "Der Lautsprecher spielt allein, die übrige Gruppe spielt weiter. Gilt zusätzlich zum Haken der Wiedergabeoption.",
-              "scene_3_toggle": "Nur mit eigener 1-Bit-Adresse: 1 startet die Szene, läuft sie schon, pausiert 1 stattdessen (ein Taster für Ein und Aus). 0 pausiert immer."
+              "scene_3_toggle": "Nur mit eigener 1-Bit-Adresse: 1 startet die Szene, läuft sie schon, pausiert 1 stattdessen (ein Taster für Ein und Aus). 0 pausiert immer, außer „Umschalten reagiert auf“ steht auf „1 und 0“: dann schaltet auch 0 um."
             }
           },
           "scene_4": {
@@ -226,7 +236,7 @@
               "scene_4_media": "Name oder URI einer Playlist, eines Albums, Senders usw. (z. B. library://playlist/1). Wird genutzt, wenn keine Quelle gesetzt ist oder sie nicht startet; hat Vorrang vor dem Sender.",
               "scene_4_media_type": "Leer = automatisch.",
               "scene_4_ungroup": "Der Lautsprecher spielt allein, die übrige Gruppe spielt weiter. Gilt zusätzlich zum Haken der Wiedergabeoption.",
-              "scene_4_toggle": "Nur mit eigener 1-Bit-Adresse: 1 startet die Szene, läuft sie schon, pausiert 1 stattdessen (ein Taster für Ein und Aus). 0 pausiert immer."
+              "scene_4_toggle": "Nur mit eigener 1-Bit-Adresse: 1 startet die Szene, läuft sie schon, pausiert 1 stattdessen (ein Taster für Ein und Aus). 0 pausiert immer, außer „Umschalten reagiert auf“ steht auf „1 und 0“: dann schaltet auch 0 um."
             }
           },
           "scene_5": {
@@ -248,7 +258,7 @@
               "scene_5_media": "Name oder URI einer Playlist, eines Albums, Senders usw. (z. B. library://playlist/1). Wird genutzt, wenn keine Quelle gesetzt ist oder sie nicht startet; hat Vorrang vor dem Sender.",
               "scene_5_media_type": "Leer = automatisch.",
               "scene_5_ungroup": "Der Lautsprecher spielt allein, die übrige Gruppe spielt weiter. Gilt zusätzlich zum Haken der Wiedergabeoption.",
-              "scene_5_toggle": "Nur mit eigener 1-Bit-Adresse: 1 startet die Szene, läuft sie schon, pausiert 1 stattdessen (ein Taster für Ein und Aus). 0 pausiert immer."
+              "scene_5_toggle": "Nur mit eigener 1-Bit-Adresse: 1 startet die Szene, läuft sie schon, pausiert 1 stattdessen (ein Taster für Ein und Aus). 0 pausiert immer, außer „Umschalten reagiert auf“ steht auf „1 und 0“: dann schaltet auch 0 um."
             }
           }
         }
@@ -275,6 +285,12 @@
         "artist": "Interpret",
         "track": "Titel",
         "radio": "Radio"
+      }
+    },
+    "toggle_trigger": {
+      "options": {
+        "on": "Nur 1",
+        "any": "1 und 0"
       }
     }
   },

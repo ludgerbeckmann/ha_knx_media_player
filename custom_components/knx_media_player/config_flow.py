@@ -15,6 +15,8 @@ from .const import (
     CONF_ADDR_MUTE,
     CONF_ADDR_NEXT_PREV,
     CONF_ADDR_PLAY_PAUSE,
+    CONF_ADDR_REPEAT,
+    CONF_ADDR_SHUFFLE,
     CONF_ADDR_SCENE,
     CONF_ADDR_STOP,
     CONF_ADDR_TOGGLE,
@@ -36,6 +38,9 @@ from .const import (
     CONF_STATUS_ALBUM,
     CONF_STATUS_ARTIST,
     CONF_STATUS_MUTED,
+    CONF_STATUS_NEXT_TITLE,
+    CONF_STATUS_REPEAT,
+    CONF_STATUS_SHUFFLE,
     CONF_STATUS_PAUSED,
     CONF_STATUS_PLAYING,
     CONF_STATUS_SOURCE,
@@ -43,6 +48,7 @@ from .const import (
     CONF_STATUS_VOLUME,
     CONF_PAUSE_MODE,
     CONF_STOP_INSTEAD,
+    CONF_TOGGLE_TRIGGER,
     CONF_VOLUME_STEP,
     DEFAULT_MAX_VOLUME,
     DEFAULT_VOLUME_STEP,
@@ -53,6 +59,8 @@ from .const import (
     PAUSE_PAUSE,
     PAUSE_STOP,
     SCENE_COUNT,
+    TOGGLE_ON,
+    TOGGLE_TRIGGERS,
     scene_key,
 )
 from .knx_codec import is_valid_ga
@@ -84,12 +92,15 @@ SECTION_STATUS_LEVEL = "status_level"
 SECTION_STATUS_TEXT = "status_text"
 SECTION_SCENES = "scenes"
 
-_PLAYBACK_FIELDS = [CONF_ADDR_PLAY_PAUSE, CONF_ADDR_TOGGLE, CONF_ADDR_NEXT_PREV, CONF_ADDR_STOP]
+_PLAYBACK_FIELDS = [
+    CONF_ADDR_PLAY_PAUSE, CONF_ADDR_TOGGLE, CONF_ADDR_NEXT_PREV, CONF_ADDR_STOP,
+    CONF_ADDR_SHUFFLE, CONF_ADDR_REPEAT,
+]
 _VOLUME_FIELDS = [CONF_ADDR_VOLUME, CONF_ADDR_VOLUME_STEP, CONF_ADDR_VOLUME_DIM, CONF_ADDR_MUTE]
-_STATUS_PLAY_FIELDS = [CONF_STATUS_PLAYING, CONF_STATUS_PAUSED]
+_STATUS_PLAY_FIELDS = [CONF_STATUS_PLAYING, CONF_STATUS_PAUSED, CONF_STATUS_SHUFFLE, CONF_STATUS_REPEAT]
 _STATUS_LEVEL_FIELDS = [CONF_STATUS_VOLUME, CONF_STATUS_MUTED]
 _STATUS_TEXT_FIELDS = [
-    CONF_STATUS_TITLE, CONF_STATUS_ARTIST, CONF_STATUS_ALBUM, CONF_STATUS_SOURCE
+    CONF_STATUS_TITLE, CONF_STATUS_ARTIST, CONF_STATUS_ALBUM, CONF_STATUS_SOURCE, CONF_STATUS_NEXT_TITLE,
 ]
 _SCENE_ADDRESSES = [scene_key(n, "address") for n in range(1, SCENE_COUNT + 1)]
 _SCENE_SOURCES = [scene_key(n, "source") for n in range(1, SCENE_COUNT + 1)]
@@ -112,6 +123,8 @@ ADDRESS_FIELDS = [
 # Haupt-Datentyp je Adressfeld (für den Filter der Projektadressen)
 _FIELD_DPT: dict[str, int] = {
     **{key: 1 for key in (*_PLAYBACK_FIELDS, CONF_ADDR_VOLUME_STEP, CONF_ADDR_MUTE, *_SCENE_ADDRESSES)},
+    CONF_STATUS_SHUFFLE: 1,
+    CONF_STATUS_REPEAT: 1,
     CONF_ADDR_VOLUME: 5,
     CONF_ADDR_VOLUME_DIM: 3,
     CONF_ADDR_SCENE: 17,
@@ -236,6 +249,15 @@ def _options_schema(
                     selector.SelectSelectorConfig(
                         options=PAUSE_MODES,
                         translation_key="pause_mode",
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Required(
+                    CONF_TOGGLE_TRIGGER, default=defaults.get(CONF_TOGGLE_TRIGGER, TOGGLE_ON)
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=TOGGLE_TRIGGERS,
+                        translation_key="toggle_trigger",
                         mode=selector.SelectSelectorMode.DROPDOWN,
                     )
                 ),

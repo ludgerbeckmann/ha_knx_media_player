@@ -6,7 +6,7 @@ import logging
 import pytest
 from homeassistant.data_entry_flow import InvalidData
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, SupportsResponse
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
@@ -22,6 +22,7 @@ PLAYER = "media_player.living_room"
 SERVICES = (
     "media_play", "media_pause", "media_stop", "media_next_track",
     "media_previous_track", "volume_set", "volume_mute", "select_source", "play_media", "unjoin",
+    "shuffle_set", "repeat_set",
 )
 
 
@@ -500,11 +501,11 @@ def page(**fields):
         "player_settings", "playback", "start", "volume", "scenes",
         *(f"scene_{n}" for n in range(1, 6)), "status_play", "status_level", "status_text")}
     for key, value in fields.items():
-        if key in ("max_volume", "volume_step", "pause_mode"):
+        if key in ("max_volume", "volume_step", "pause_mode", "toggle_trigger"):
             sections["player_settings"][key] = value
         elif key.startswith("scene_"):
             sections[f"scene_{key.split('_')[1]}"][key] = value
-        elif key in ("addr_play_pause", "addr_next_prev", "addr_stop", "addr_toggle"):
+        elif key in ("addr_play_pause", "addr_next_prev", "addr_stop", "addr_toggle", "addr_shuffle", "addr_repeat"):
             sections["playback"][key] = value
         elif key in ("addr_volume", "addr_volume_step", "addr_volume_dim", "addr_mute"):
             sections["volume"][key] = value
@@ -512,7 +513,7 @@ def page(**fields):
             sections["start"][key] = value
         elif key == "addr_scene":
             sections["scenes"][key] = value
-        elif key in ("status_playing", "status_paused"):
+        elif key in ("status_playing", "status_paused", "status_shuffle", "status_repeat"):
             sections["status_play"][key] = value
         elif key in ("status_volume", "status_muted"):
             sections["status_level"][key] = value
@@ -669,7 +670,7 @@ async def test_playback_field_order(hass: HomeAssistant) -> None:
     schema = _options_schema({}, [], [])
     playback = next(m for k, m in schema.schema.items() if str(k) == "playback")
     assert [str(f) for f in playback.schema.schema] == [
-        "addr_play_pause", "addr_toggle", "addr_next_prev", "addr_stop"
+        "addr_play_pause", "addr_toggle", "addr_next_prev", "addr_stop", "addr_shuffle", "addr_repeat",
     ]
 
 
@@ -1501,3 +1502,72 @@ async def test_source_ambiguous_not_guessed(hass: HomeAssistant, caplog) -> None
     assert not m["select_source"]
     assert m["play_media"][-1].data["media_content_id"] == WDR4
     assert "nicht eindeutig" in _own_logs(caplog, "WARNING")[0].getMessage()
+
+
+async def test_toggle_reacts_to_both_values(hass: HomeAssistant) -> None:
+    _, m = await _setup(hass, addr_toggle="1/0/4", toggle_trigger="any")
+    await _telegram(hass, "1/0/4", 0)  # pausiert -> Wiedergabe auch mit 0
+    assert len(m["media_play"]) == 1
+
+
+async def test_scene_toggle_reacts_to_both_values(hass: HomeAssistant) -> None:
+    _, m = await _setup(
+        hass, scene_1_source="Jazz", scene_1_address="1/1/1", scene_1_toggle=True,
+        toggle_trigger="any",
+    )
+    await _telegram(hass, "1/1/1", 0)  # 0 startet, pausiert nicht fest
+    assert len(m["select_source"]) == 1 and not m["media_pause"]
+    hass.states.async_set(PLAYER, "playing", {"source_list": ["Jazz"], "media_duration": 200})
+    await _telegram(hass, "1/1/1", 1)
+    assert len(m["media_pause"]) == 1 and len(m["select_source"]) == 1
+
+
+async def test_scene_without_toggle_keeps_off_with_any(hass: HomeAssistant) -> None:
+    _, m = await _setup(hass, scene_1_source="Jazz", scene_1_address="1/1/1", toggle_trigger="any")
+    await _telegram(hass, "1/1/1", 0)
+    assert len(m["media_pause"]) == 1 and not m["select_source"]
+
+
+async def test_shuffle_repeat_commands_and_status(hass: HomeAssistant) -> None:
+    _, m = await _setup(
+        hass, addr_shuffle="1/0/8", addr_repeat="1/0/9", status_shuffle="5/0/8",
+        status_repeat="5/0/9", attrs={"shuffle": True, "repeat": "off"},
+    )
+    await _telegram(hass, "1/0/8", 1)
+    await _telegram(hass, "1/0/8", 0)
+    await _telegram(hass, "1/0/9", 1)
+    await _telegram(hass, "1/0/9", 0)
+    assert [c.data["shuffle"] for c in m["shuffle_set"]] == [True, False]
+    assert [c.data["repeat"] for c in m["repeat_set"]] == ["all", "off"]
+    sent = {c.data["address"]: c.data["payload"] for c in m["send"]}
+    assert sent["5/0/8"] is True and sent["5/0/9"] is False
+
+
+QUEUE = [{"media_title": "Song"}, {"media_title": "Zweiter"}]
+
+
+@pytest.mark.parametrize(
+    ("kind", "queue", "attrs", "expected"),
+    [
+        ("sonos", QUEUE, {"queue_position": 1}, "Zweiter"),
+        ("sonos", QUEUE, {"queue_position": 1, "shuffle": True}, "nix"),
+        # Radio: alte Warteschlange passt nicht zum laufenden Titel
+        ("sonos", [{"media_title": "Alt"}, {"media_title": "Zweiter"}], {"queue_position": 1}, "nix"),
+        ("sonos", QUEUE, {"queue_position": 2, "media_title": "Zweiter", "repeat": "all"}, "Song"),
+        ("sonos", QUEUE, {"queue_position": 2, "media_title": "Zweiter"}, "nix"),
+        ("music_assistant", {"next_item": {"name": "A - B", "media_item": {"name": "B"}}}, {}, "B"),
+        ("music_assistant", {"next_item": None}, {}, "nix"),
+    ],
+)
+async def test_next_title(hass: HomeAssistant, kind, queue, attrs, expected) -> None:
+    _register_player(hass, kind)
+
+    async def _get_queue(call):
+        return {PLAYER: queue}
+
+    hass.services.async_register(kind, "get_queue", _get_queue, supports_response=SupportsResponse.ONLY)
+    _, m = await _setup(
+        hass, state="playing", attrs=attrs, status_next_title="5/0/7", idle_text="nix"
+    )
+    sent = [c.data["payload"] for c in m["send"] if c.data["address"] == "5/0/7"]
+    assert sent == [expected]

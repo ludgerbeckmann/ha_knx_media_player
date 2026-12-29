@@ -9,6 +9,10 @@ CONF_NAME = "name"
 CONF_PLAYER = "player"
 CONF_MAX_VOLUME = "max_volume"
 CONF_VOLUME_STEP = "volume_step"
+CONF_TOGGLE_TRIGGER = "toggle_trigger"  # worauf „Umschalten“ reagiert
+TOGGLE_ON = "on"  # nur auf 1
+TOGGLE_ANY = "any"  # auf 1 und 0 (Taster, der abwechselnd sendet)
+TOGGLE_TRIGGERS = [TOGGLE_ON, TOGGLE_ANY]
 CONF_STOP_INSTEAD = "stop_instead_of_pause"  # älter: Haken „Stoppen statt Pause“, wird von CONF_PAUSE_MODE abgelöst
 CONF_PAUSE_MODE = "pause_mode"
 
@@ -44,6 +48,8 @@ CONF_ADDR_VOLUME = "addr_volume"              # 5.001: Lautstärke absolut
 CONF_ADDR_VOLUME_STEP = "addr_volume_step"    # 1 Bit: 1 = lauter, 0 = leiser (ein Schritt)
 CONF_ADDR_VOLUME_DIM = "addr_volume_dim"      # 3.007: relatives Dimmen
 CONF_ADDR_MUTE = "addr_mute"                  # 1 Bit: folgt dem Wert
+CONF_ADDR_SHUFFLE = "addr_shuffle"            # 1 Bit: Zufallswiedergabe, folgt dem Wert
+CONF_ADDR_REPEAT = "addr_repeat"              # 1 Bit: Warteschlange wiederholen, folgt dem Wert
 CONF_ADDR_SCENE = "addr_scene"                # 17.001: Szenennummer
 SCENE_COUNT = 5
 
@@ -56,6 +62,9 @@ CONF_STATUS_TITLE = "status_title"
 CONF_STATUS_ARTIST = "status_artist"
 CONF_STATUS_ALBUM = "status_album"
 CONF_STATUS_SOURCE = "status_source"
+CONF_STATUS_SHUFFLE = "status_shuffle"
+CONF_STATUS_REPEAT = "status_repeat"
+CONF_STATUS_NEXT_TITLE = "status_next_title"  # Name des nächsten Titels der Warteschlange
 
 
 # Medientypen für `media_player.play_media` (z. B. Music Assistant); "auto" = Typ automatisch bestimmen
@@ -109,6 +118,8 @@ ACT_VOLUME_UP = "volume_up"
 ACT_VOLUME_DOWN = "volume_down"
 ACT_VOLUME_DIM = "volume_dim"
 ACT_MUTE_SET = "mute_set"
+ACT_SHUFFLE_SET = "shuffle_set"
+ACT_REPEAT_SET = "repeat_set"
 ACT_UNGROUP = "ungroup"  # Player aus seiner Gruppe lösen (vor dem Start)
 ACT_SCENE_TOGGLE = "scene_toggle"  # Szene auf eigener 1-Bit-Adresse: läuft sie gerade, Pause, sonst starten
 ACT_PLAY_CONTENT = "play_content"  # Quelle, sonst Medium, sonst Sender (mit Ersatz)
@@ -122,7 +133,10 @@ SRC_TITLE = "title"
 SRC_ARTIST = "artist"
 SRC_ALBUM = "album"
 SRC_SOURCE = "source"
-TEXT_SOURCES = [SRC_TITLE, SRC_ARTIST, SRC_ALBUM, SRC_SOURCE]
+SRC_SHUFFLE = "shuffle"
+SRC_REPEAT = "repeat"
+SRC_NEXT_TITLE = "next_title"
+TEXT_SOURCES = [SRC_TITLE, SRC_ARTIST, SRC_ALBUM, SRC_SOURCE, SRC_NEXT_TITLE]
 
 
 def signal_update(entry_id: str) -> str:

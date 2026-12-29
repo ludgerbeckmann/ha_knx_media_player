@@ -8,6 +8,7 @@ funktioniert also mit Sonos, Music Assistant und jeder anderen Integration.
 
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timedelta
 import logging
 from typing import Any
@@ -28,6 +29,8 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     ACT_MUTE_SET,
+    ACT_REPEAT_SET,
+    ACT_SHUFFLE_SET,
     ACT_NEXT,
     ACT_PAUSE,
     ACT_PLAY,
@@ -44,6 +47,8 @@ from .const import (
     CONF_ADDR_MUTE,
     CONF_ADDR_NEXT_PREV,
     CONF_ADDR_PLAY_PAUSE,
+    CONF_ADDR_REPEAT,
+    CONF_ADDR_SHUFFLE,
     CONF_ADDR_SCENE,
     CONF_ADDR_STOP,
     CONF_ADDR_TOGGLE,
@@ -64,6 +69,9 @@ from .const import (
     CONF_STATUS_ALBUM,
     CONF_STATUS_ARTIST,
     CONF_STATUS_MUTED,
+    CONF_STATUS_NEXT_TITLE,
+    CONF_STATUS_REPEAT,
+    CONF_STATUS_SHUFFLE,
     CONF_STATUS_PAUSED,
     CONF_STATUS_PLAYING,
     CONF_STATUS_SOURCE,
@@ -71,6 +79,7 @@ from .const import (
     CONF_STATUS_VOLUME,
     CONF_PAUSE_MODE,
     CONF_STOP_INSTEAD,
+    CONF_TOGGLE_TRIGGER,
     CONF_VOLUME_STEP,
     DEFAULT_MAX_VOLUME,
     START_CHECK_SECONDS,
@@ -105,12 +114,16 @@ from .const import (
     SRC_ALBUM,
     SRC_ARTIST,
     SRC_MUTED,
+    SRC_NEXT_TITLE,
+    SRC_REPEAT,
+    SRC_SHUFFLE,
     SRC_PAUSED,
     SRC_PLAYING,
     SRC_SOURCE,
     SRC_TITLE,
     SRC_VOLUME,
     TEXT_SOURCES,
+    TOGGLE_ANY,
     WHEN_ANY,
     WHEN_OFF,
     WHEN_ON,
@@ -136,6 +149,9 @@ KNX_EVENT = "knx_event"
 KNX_RELOADED_EVENT = "event_knx_reloaded"
 REREGISTER_INTERVAL = timedelta(minutes=5)
 _UNKNOWN = (STATE_UNAVAILABLE, STATE_UNKNOWN)
+QUEUE_TIMEOUT = 10  # Sekunden für die Abfrage der Warteschlange (nächster Titel)
+# Befehle, die dem Telegrammwert folgen (1 = ein, 0 = aus) und deshalb keine Bedingung haben
+_VALUE_ACTIONS = (ACT_MUTE_SET, ACT_SHUFFLE_SET, ACT_REPEAT_SET)
 SONOS_RADIO_PREFIX = "x-rincon-mp3radio://"  # Sonos spielt die Adresse als Radio-Stream
 
 # KNX-Datentyp der Rückmeldung je Quelle (Kennung für `knx.send`)
@@ -148,6 +164,9 @@ _STATUS_DPT = {
     SRC_ARTIST: "16.001",
     SRC_ALBUM: "16.001",
     SRC_SOURCE: "16.001",
+    SRC_SHUFFLE: "1.001",
+    SRC_REPEAT: "1.001",
+    SRC_NEXT_TITLE: "16.001",
 }
 
 # Feste Felder -> Befehle: (Feld, Datentyp, [(Aktion, Bedingung)])
@@ -160,6 +179,8 @@ _FIELD_COMMANDS: list[tuple[str, str, list[tuple[str, str | None]]]] = [
     (CONF_ADDR_VOLUME_STEP, DPT_SWITCH, [(ACT_VOLUME_UP, WHEN_ON), (ACT_VOLUME_DOWN, WHEN_OFF)]),
     (CONF_ADDR_VOLUME_DIM, DPT_DIMMING, [(ACT_VOLUME_DIM, None)]),
     (CONF_ADDR_MUTE, DPT_SWITCH, [(ACT_MUTE_SET, None)]),
+    (CONF_ADDR_SHUFFLE, DPT_SWITCH, [(ACT_SHUFFLE_SET, None)]),
+    (CONF_ADDR_REPEAT, DPT_SWITCH, [(ACT_REPEAT_SET, None)]),
 ]
 
 # Feste Felder -> Rückmeldungen
@@ -172,6 +193,9 @@ _FIELD_STATUS = [
     (CONF_STATUS_ARTIST, SRC_ARTIST),
     (CONF_STATUS_ALBUM, SRC_ALBUM),
     (CONF_STATUS_SOURCE, SRC_SOURCE),
+    (CONF_STATUS_SHUFFLE, SRC_SHUFFLE),
+    (CONF_STATUS_REPEAT, SRC_REPEAT),
+    (CONF_STATUS_NEXT_TITLE, SRC_NEXT_TITLE),
 ]
 
 # Attribut des Media Players je Textquelle
@@ -190,6 +214,7 @@ def build_commands(get: Any) -> list[dict[str, Any]]:
     Eine Szene mit Quelle und/oder Lautstärke ergibt Befehle auf der Szenenadresse (17.001)
     und, falls gesetzt, auf der eigenen 1-Bit-Adresse, dort mit „0 = Pause“."""
     commands: list[dict[str, Any]] = []
+    toggle_any = get(CONF_TOGGLE_TRIGGER) == TOGGLE_ANY
     for field, dpt, actions in _FIELD_COMMANDS:
         if not get(field):
             continue
@@ -200,6 +225,8 @@ def build_commands(get: Any) -> list[dict[str, Any]]:
                 K_DPT: dpt,
                 K_ACTION: action,
             }
+            if field == CONF_ADDR_TOGGLE and toggle_any:
+                when = WHEN_ANY
             if when:
                 command[K_WHEN] = when
             commands.append(command)
@@ -209,6 +236,7 @@ def build_commands(get: Any) -> list[dict[str, Any]]:
         media = get(scene_key(number, "media"))
         volume = get(scene_key(number, "volume"))
         bit_address = get(scene_key(number, "address"))
+        bit_toggles_on_any = False
         triggers = []
         if get(CONF_ADDR_SCENE):
             triggers.append((get(CONF_ADDR_SCENE), DPT_SCENE))
@@ -246,13 +274,16 @@ def build_commands(get: Any) -> list[dict[str, Any]]:
                 )
             if dpt == DPT_SWITCH and get(scene_key(number, "toggle")) and steps:
                 # Umschalten: ein Befehl mit allen Schritten; läuft diese Szene schon, pausiert er
+                if toggle_any:
+                    base = {**base, K_WHEN: WHEN_ANY}
+                    bit_toggles_on_any = True
                 commands.append(
                     {**base, K_ID: f"scene_{number}:{dpt}:toggle", K_ACTION: ACT_SCENE_TOGGLE,
                      K_SCENE_NO: number, K_STEPS: steps}
                 )
             else:
                 commands.extend(steps)
-        if bit_address:
+        if bit_address and not bit_toggles_on_any:
             commands.append(
                 {K_ID: f"scene_{number}:off", K_ADDRESS: bit_address, K_DPT: DPT_SWITCH,
                  K_ACTION: ACT_PAUSE, K_WHEN: WHEN_OFF}
@@ -294,6 +325,9 @@ class KnxMediaPlayerController:
         self._status_by_ga: dict[str, list[dict[str, Any]]] = {}
         self._last_sent: dict[str, Any] = {}
         self._knx_available = False
+        self._next_title: str | None = None  # None = noch nicht abgefragt
+        self._next_title_key: tuple | None = None
+        self._next_title_lock = asyncio.Lock()
 
     # --- Hilfen ------------------------------------------------------------
 
@@ -351,6 +385,7 @@ class KnxMediaPlayerController:
             )
         )
         await self._async_register()
+        await self._async_refresh_next_title()
 
     def async_stop(self) -> None:
         self._cancel_start_check()
@@ -456,10 +491,10 @@ class KnxMediaPlayerController:
             value = decode_switch(raw)
             if value is None:
                 return None
-            # "Stumm (Wert)" folgt dem Telegrammwert, hat also keine Bedingung
+            # Stumm, Zufall und Wiederholen folgen dem Telegrammwert, haben also keine Bedingung
             when = (
                 WHEN_ANY
-                if command.get(K_ACTION) == ACT_MUTE_SET
+                if command.get(K_ACTION) in _VALUE_ACTIONS
                 else command.get(K_WHEN, WHEN_ON)
             )
             ok = (
@@ -741,6 +776,10 @@ class KnxMediaPlayerController:
             await self._async_set_volume(current + step if up else current - step)
         elif action == ACT_MUTE_SET:
             await self._async_player_call("volume_mute", is_volume_muted=bool(value))
+        elif action == ACT_SHUFFLE_SET:
+            await self._async_player_call("shuffle_set", shuffle=bool(value))
+        elif action == ACT_REPEAT_SET:
+            await self._async_player_call("repeat_set", repeat="all" if value else "off")
         elif action == ACT_UNGROUP:
             await self._async_ungroup(state)
         elif action == ACT_SCENE_TOGGLE:
@@ -779,12 +818,20 @@ class KnxMediaPlayerController:
             return state.state == "paused"
         if source == SRC_MUTED:
             return bool(attrs.get("is_volume_muted"))
+        if source == SRC_SHUFFLE:
+            return bool(attrs.get("shuffle"))
+        if source == SRC_REPEAT:
+            return attrs.get("repeat") in ("all", "one")
         if source == SRC_VOLUME:
             level = attrs.get("volume_level")
             return None if level is None else round(float(level) * 100)
         if source in TEXT_SOURCES:
             if state.state != STATE_PLAYING:
                 return truncate_text(status.get(K_IDLE_TEXT, ""))
+            if source == SRC_NEXT_TITLE:
+                if self._next_title is None:
+                    return None  # Abfrage läuft noch
+                return truncate_text(self._next_title or status.get(K_IDLE_TEXT, ""))
             return truncate_text(attrs.get(_TEXT_ATTRIBUTE[source]))
         return None
 
@@ -815,6 +862,67 @@ class KnxMediaPlayerController:
                 status[K_ADDRESS], value, _STATUS_DPT[status[K_SOURCE]], response=True
             )
 
+    # --- Nächster Titel (Warteschlange) -----------------------------------------
+
+    async def _async_refresh_next_title(self) -> None:
+        """Nächsten Titel aus der Warteschlange holen (nur, wenn die Rückmeldung belegt ist).
+
+        Abgefragt wird nur, wenn sich Titel, Position, Zufall oder Wiederholen ändern."""
+        if not self._get(CONF_STATUS_NEXT_TITLE):
+            return
+        async with self._next_title_lock:
+            state = self._player_state()
+            if state is None or state.state != STATE_PLAYING:
+                self._next_title_key = None
+                return
+            attrs = state.attributes
+            key = tuple(
+                attrs.get(name)
+                for name in ("media_title", "media_content_id", "queue_position", "shuffle", "repeat")
+            )
+            if key == self._next_title_key:
+                return
+            try:
+                async with asyncio.timeout(QUEUE_TIMEOUT):
+                    title = await self._async_query_next_title(state)
+            except Exception:  # noqa: BLE001 - beim nächsten Zustandswechsel erneut
+                _LOGGER.debug("%s: Warteschlange nicht abfragbar", self.entry.title, exc_info=True)
+                self._next_title = ""
+                self._next_title_key = None
+            else:
+                self._next_title = title
+                self._next_title_key = key
+        await self._async_send_status()
+
+    async def _async_query_next_title(self, state) -> str:
+        """Name des nächsten Titels; "" wenn es keinen gibt oder er sich nicht bestimmen lässt."""
+        kind = player_kind(self.hass, self.player)
+        if kind not in (KIND_SONOS, KIND_MUSIC_ASSISTANT):
+            return ""
+        response = await self.hass.services.async_call(
+            kind, "get_queue", {"entity_id": self.player}, blocking=True, return_response=True
+        )
+        queue = (response or {}).get(self.player)
+        if kind == KIND_MUSIC_ASSISTANT:
+            item = (queue or {}).get("next_item") or {}
+            return (item.get("media_item") or {}).get("name") or item.get("name") or ""
+        attrs = state.attributes
+        position = attrs.get("queue_position")  # ab 1
+        if not queue or not isinstance(position, int) or not 0 < position <= len(queue):
+            return ""
+        # Bei Radio bleibt eine alte Warteschlange stehen: nur werten, wenn der laufende Titel dazu passt
+        if queue[position - 1].get("media_title") != attrs.get("media_title"):
+            return ""
+        if attrs.get("repeat") == "one":
+            return attrs.get("media_title") or ""
+        if attrs.get("shuffle"):
+            return ""  # die Reihenfolge bei Zufall kennt die Warteschlange nicht
+        if position < len(queue):
+            return queue[position].get("media_title") or ""
+        return (queue[0].get("media_title") or "") if attrs.get("repeat") == "all" else ""
+
     @callback
     def _on_player_change(self, event: Event) -> None:
         self.hass.async_create_task(self._async_send_status())
+        if self._get(CONF_STATUS_NEXT_TITLE):
+            self.hass.async_create_task(self._async_refresh_next_title())
