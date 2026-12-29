@@ -37,12 +37,14 @@
             "data": {
               "max_volume": "Volume limit",
               "volume_step": "Volume step",
-              "pause_mode": "Pause command"
+              "pause_mode": "Pause command",
+              "toggle_trigger": "Toggle reacts to"
             },
             "data_description": {
               "max_volume": "Highest volume that can be set via KNX.",
               "volume_step": "Step for “volume up/down” and relative dimming.",
-              "pause_mode": "What a pause command does (play/pause switch = 0, scene “off”, button while playing). “Automatic” stops live streams without a duration (radio) and pauses everything else. The stop command always stops."
+              "pause_mode": "What a pause command does (play/pause switch = 0, scene “off”, button while playing). “Automatic” stops live streams without a duration (radio) and pauses everything else. The stop command always stops.",
+              "toggle_trigger": "Applies to “Play/pause push button” and to scenes with toggle. “1 and 0” is meant for push buttons that send 1 and 0 alternately without knowing the state: every press toggles. Do not choose it if a central off (0) also writes to these addresses."
             }
           },
           "playback": {
@@ -52,13 +54,17 @@
               "addr_play_pause": "Play/pause switch (1 bit)",
               "addr_next_prev": "Next/previous track (1 bit)",
               "addr_stop": "Stop (1 bit)",
-              "addr_toggle": "Play/pause button (1 bit)"
+              "addr_toggle": "Play/pause button (1 bit)",
+              "addr_shuffle": "Shuffle (1 bit)",
+              "addr_repeat": "Repeat (1 bit)"
             },
             "data_description": {
               "addr_play_pause": "1 = play, 0 = pause.",
               "addr_next_prev": "1 = next, 0 = previous track.",
               "addr_stop": "1 = stop.",
-              "addr_toggle": "1 = toggle between play and pause. 0 is ignored."
+              "addr_toggle": "1 = toggle between play and pause. 0 is ignored unless “Toggle reacts to” is set to “1 and 0”.",
+              "addr_shuffle": "1 = on, 0 = off.",
+              "addr_repeat": "1 = repeat the queue, 0 = off."
             }
           },
           "start": {
@@ -102,7 +108,9 @@
             "description": "Group addresses that receive whether the player is playing or paused (also as answer to read telegrams).",
             "data": {
               "status_playing": "Playing (1 bit)",
-              "status_paused": "Paused (1 bit, optional)"
+              "status_paused": "Paused (1 bit, optional)",
+              "status_shuffle": "Shuffle (1 bit)",
+              "status_repeat": "Repeat (1 bit)"
             },
             "data_description": {
               "status_playing": "1 = playing, 0 = not playing (paused or stopped). Usually the only address you need.",
@@ -125,10 +133,12 @@
               "status_artist": "Artist",
               "status_album": "Album",
               "status_source": "Source",
+              "status_next_title": "Next title",
               "idle_text": "Text when idle"
             },
             "data_description": {
-              "idle_text": "Sent while the player is not playing. Empty = empty text."
+              "idle_text": "Sent while the player is not playing. Empty = empty text.",
+              "status_next_title": "Only for Sonos and Music Assistant and only for queues (playlist, album). For radio, and for Sonos with shuffle on, the text for “nothing playing” is sent."
             }
           },
           "scenes": {
@@ -160,7 +170,7 @@
               "scene_1_media": "Name or URI of a playlist, album, station etc. (e.g. library://playlist/1). Used when no source is set or it does not start; takes precedence over the station.",
               "scene_1_media_type": "Empty = automatic.",
               "scene_1_ungroup": "The speaker plays on its own, the rest of the group keeps playing. Applies in addition to the checkbox of the playback option.",
-              "scene_1_toggle": "Only with its own 1-bit address: 1 starts the scene; if it is already playing, 1 pauses instead (one button for on and off). 0 always pauses."
+              "scene_1_toggle": "Only with its own 1-bit address: 1 starts the scene, if it is already playing 1 pauses instead (one button for on and off). 0 always pauses, unless “Toggle reacts to” is set to “1 and 0”: then 0 toggles too."
             }
           },
           "scene_2": {
@@ -182,7 +192,7 @@
               "scene_2_media": "Name or URI of a playlist, album, station etc. (e.g. library://playlist/1). Used when no source is set or it does not start; takes precedence over the station.",
               "scene_2_media_type": "Empty = automatic.",
               "scene_2_ungroup": "The speaker plays on its own, the rest of the group keeps playing. Applies in addition to the checkbox of the playback option.",
-              "scene_2_toggle": "Only with its own 1-bit address: 1 starts the scene; if it is already playing, 1 pauses instead (one button for on and off). 0 always pauses."
+              "scene_2_toggle": "Only with its own 1-bit address: 1 starts the scene, if it is already playing 1 pauses instead (one button for on and off). 0 always pauses, unless “Toggle reacts to” is set to “1 and 0”: then 0 toggles too."
             }
           },
           "scene_3": {
@@ -204,7 +214,7 @@
               "scene_3_media": "Name or URI of a playlist, album, station etc. (e.g. library://playlist/1). Used when no source is set or it does not start; takes precedence over the station.",
               "scene_3_media_type": "Empty = automatic.",
               "scene_3_ungroup": "The speaker plays on its own, the rest of the group keeps playing. Applies in addition to the checkbox of the playback option.",
-              "scene_3_toggle": "Only with its own 1-bit address: 1 starts the scene; if it is already playing, 1 pauses instead (one button for on and off). 0 always pauses."
+              "scene_3_toggle": "Only with its own 1-bit address: 1 starts the scene, if it is already playing 1 pauses instead (one button for on and off). 0 always pauses, unless “Toggle reacts to” is set to “1 and 0”: then 0 toggles too."
             }
           },
           "scene_4": {
@@ -226,7 +236,7 @@
               "scene_4_media": "Name or URI of a playlist, album, station etc. (e.g. library://playlist/1). Used when no source is set or it does not start; takes precedence over the station.",
               "scene_4_media_type": "Empty = automatic.",
               "scene_4_ungroup": "The speaker plays on its own, the rest of the group keeps playing. Applies in addition to the checkbox of the playback option.",
-              "scene_4_toggle": "Only with its own 1-bit address: 1 starts the scene; if it is already playing, 1 pauses instead (one button for on and off). 0 always pauses."
+              "scene_4_toggle": "Only with its own 1-bit address: 1 starts the scene, if it is already playing 1 pauses instead (one button for on and off). 0 always pauses, unless “Toggle reacts to” is set to “1 and 0”: then 0 toggles too."
             }
           },
           "scene_5": {
@@ -248,7 +258,7 @@
               "scene_5_media": "Name or URI of a playlist, album, station etc. (e.g. library://playlist/1). Used when no source is set or it does not start; takes precedence over the station.",
               "scene_5_media_type": "Empty = automatic.",
               "scene_5_ungroup": "The speaker plays on its own, the rest of the group keeps playing. Applies in addition to the checkbox of the playback option.",
-              "scene_5_toggle": "Only with its own 1-bit address: 1 starts the scene; if it is already playing, 1 pauses instead (one button for on and off). 0 always pauses."
+              "scene_5_toggle": "Only with its own 1-bit address: 1 starts the scene, if it is already playing 1 pauses instead (one button for on and off). 0 always pauses, unless “Toggle reacts to” is set to “1 and 0”: then 0 toggles too."
             }
           }
         }
@@ -275,6 +285,12 @@
         "artist": "Artist",
         "track": "Track",
         "radio": "Radio"
+      }
+    },
+    "toggle_trigger": {
+      "options": {
+        "on": "1 only",
+        "any": "1 and 0"
       }
     }
   },

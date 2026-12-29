@@ -20,11 +20,11 @@ auf Sonos beschränkt.
 
 | Funktion | Beschreibung |
 | --- | --- |
-| [Befehle](#befehle-knx--media-player) | Play/Pause, Vor/Zurück, Stopp, Umschalten, Lautstärke absolut, Lauter/Leiser, Dimmen, Stumm |
+| [Befehle](#befehle-knx--media-player) | Play/Pause, Vor/Zurück, Stopp, Umschalten, Lautstärke absolut, Lauter/Leiser, Dimmen, Stumm, Zufall, Wiederholen |
 | [Szenen](#szenen-und-start-der-wiedergabe) | Szenen 1–5 setzen Lautstärke und starten einen Sender, eine Quelle (z. B. Sonos-Favorit) oder ein Medium (z. B. Music-Assistant-Playlist) |
 | [Sender](#sender) | Feste Senderliste (WDR 2 Münsterland, WDR 4, 1LIVE, Radio WMW, Energy NRW und Digital, Radio Bob und NRW) und Radio Browser, für jeden Player |
 | [Wiedergabeoption](#szenen-und-start-der-wiedergabe) | Startlautstärke und Startsender/-quelle/-medium, damit nie eine alte hohe Lautstärke übernommen wird |
-| [Rückmeldungen](#rückmeldungen-media-player--knx) | Spielt/Pause, Lautstärke, Stumm, Titel, Interpret, Album und Quelle, auch als Antwort auf Lesetelegramme |
+| [Rückmeldungen](#rückmeldungen-media-player--knx) | Spielt/Pause, Lautstärke, Stumm, Titel, Interpret, Album, Quelle, nächster Titel, Zufall und Wiederholen, auch als Antwort auf Lesetelegramme |
 | [Grenzen](#einstellungen-des-players) | Lautstärkegrenze, Lautstärkeschritt, Verhalten des Pause-Befehls |
 
 ## Installation
@@ -80,11 +80,17 @@ Die Seite prüft die Eingaben (ungültige Gruppenadresse, Szene ohne Auslöser).
 | Lauter/Leiser | 1 Bit | 1 = ein Schritt lauter, 0 = ein Schritt leiser |
 | Relatives Dimmen | 3.007 | ein Schritt je Telegramm, Schrittcode 0 = Stopp |
 | Stumm | 1 Bit | 1 = stumm, 0 = Stumm aus |
+| Zufallswiedergabe | 1 Bit | 1 = ein, 0 = aus |
+| Wiederholen | 1 Bit | 1 = Warteschlange wiederholen, 0 = aus |
 | Szenenadresse | 17.001 | startet Szene 1–5 |
 
 ### Einstellungen des Players
 
-*Lautstärkegrenze* (Maximum über KNX), *Lautstärkeschritt* (für Lauter/Leiser und Dimmen) und *Pause-Befehl*.
+*Lautstärkegrenze* (Maximum über KNX), *Lautstärkeschritt* (für Lauter/Leiser und Dimmen), *Pause-Befehl* und *Umschalten reagiert auf*.
+
+**Umschalten reagiert auf:** Gilt für den *Play/Pause Taster* und für Szenen mit Umschalten. Standard ist **nur 1**. Mit **1 und 0** schaltet jeder
+Tastendruck um; das ist für Taster gedacht, die abwechselnd 1 und 0 senden und den Zustand nicht kennen. Bei Szenen pausiert die 0 dann nicht mehr
+fest. Nicht wählen, wenn auch ein „Zentral aus“ auf diese Adressen sendet, sonst startet er einen stehenden Player.
 
 **Pause-Befehl:** Er legt fest, was ein Pause-Befehl auslöst (Play/Pause-Schalter = 0, Szene „aus“, Taster „Play/Pause umschalten“ bei laufender
 Wiedergabe). Der **Stopp**-Befehl stoppt immer.
@@ -114,7 +120,7 @@ mit Quelle, Medium oder Lautstärke braucht die Szenenadresse oder eine eigene 1
 Jede Szene kann dasselbe wie die Wiedergabeoption (Lautstärke, Quelle, Medium mit Typ, Sender) und zusätzlich:
 - **Beim Start aus der Gruppe lösen** (je Szene, zusätzlich zum Haken der Wiedergabeoption).
 - **Mit der 1-Bit-Adresse umschalten:** Mit eigener 1-Bit-Adresse startet 1 die Szene; läuft genau diese Szene schon, pausiert 1 stattdessen
-  (ein Taster für Ein und Aus). Läuft eine andere Wiedergabe, wechselt 1 zur Szene. 0 pausiert immer.
+  (ein Taster für Ein und Aus). Läuft eine andere Wiedergabe, wechselt 1 zur Szene. 0 pausiert immer (außer bei *Umschalten reagiert auf: 1 und 0*).
   So kann der kurze Tastendruck die Wiedergabeoption nutzen und der lange eine Szene mit anderem Sender.
 
 - **Sender** (`media_player.play_media`): bei jedem Player, siehe [Sender](#sender).
@@ -168,8 +174,14 @@ Ob Titel, Interpret und Cover ankommen, hängt vom Stream und vom Player ab. Dir
 | Lautstärke | 5.001 |
 | Stumm | 1 Bit |
 | Titel, Interpret, Album, Quelle | 16.001 (14 Zeichen) |
+| Zufallswiedergabe, Wiederholen | 1 Bit |
+| Nächster Titel | 16.001 (14 Zeichen) |
 
 Spielt der Player nicht, senden die Textadressen den *Text, wenn nichts spielt* (leer, wenn nicht gesetzt).
+
+**Nächster Titel:** Die Integration fragt dafür die Warteschlange ab (`sonos.get_queue` bzw. `music_assistant.get_queue`), nur wenn das Feld belegt
+ist. Er steht also nur bei Playlists und Alben zur Verfügung. Bei Radio, bei anderen Playern und bei Sonos mit Zufallswiedergabe wird der
+*Text, wenn nichts spielt* gesendet.
 
 ## Entitäten
 
